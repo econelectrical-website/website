@@ -2700,7 +2700,38 @@ def write_site_extras(out, paths):
                  '', '# Old WordPress addresses', '/category/*  /blog/  301', '/feed  /blog/  301', '/feed/  /blog/  301',
                  '/wp-login.php  /  301', '/wp-admin/*  /  301', '/sitemap_index.xml  /sitemap.xml  301',
                  '/page-sitemap.xml  /sitemap.xml  301', '/post-sitemap.xml  /sitemap.xml  301',
-                 '/category-sitemap.xml  /sitemap.xml  301', '', '# Old image addresses, so image search results keep working']
+                 '/category-sitemap.xml  /sitemap.xml  301',
+                 # Pages from the WordPress site that Search Console still reports
+                 # as not found. Each goes to the page that covers the same ground
+                 # now. Old pages with no equivalent (fire alarms, home rewires,
+                 # fuse boards, smart homes) are left as not found on purpose: a
+                 # redirect to an unrelated page helps nobody and Google treats it
+                 # as not found anyway.
+                 '', '# Old WordPress pages, sent to the page that covers the same ground now',
+                 '/commercial-electrical-installations  /electrical-installation/  301',
+                 '/commercial-electrical-installations/  /electrical-installation/  301',
+                 '/industrial-electrical-installations  /industrial-electrical-contractors/  301',
+                 '/industrial-electrical-installations/  /industrial-electrical-contractors/  301',
+                 '/ev-chargers  /commercial-ev-charging-installation/  301',
+                 '/ev-chargers/  /commercial-ev-charging-installation/  301',
+                 '/electrical-testing-amp-inspection  /eicr-fixed-wire-testing/  301',
+                 '/electrical-testing-amp-inspection/  /eicr-fixed-wire-testing/  301',
+                 '/cctv-amp-security-alarms  /the-importance-of-cctv-systems-as-the-days-get-shorter/  301',
+                 '/cctv-amp-security-alarms/  /the-importance-of-cctv-systems-as-the-days-get-shorter/  301',
+                 '/what-to-look-for-when-hiring-an-electrician  /how-to-choose-a-commercial-electrical-contractor/  301',
+                 '/what-to-look-for-when-hiring-an-electrician/  /how-to-choose-a-commercial-electrical-contractor/  301',
+                 '/5-signs-of-a-great-electrician  /how-to-choose-a-commercial-electrical-contractor/  301',
+                 '/5-signs-of-a-great-electrician/  /how-to-choose-a-commercial-electrical-contractor/  301',
+                 '/gaffers-barbers  /projects/  301',
+                 '/gaffers-barbers/  /projects/  301',
+                 # WordPress gave every page and post its own feed at /name/feed/.
+                 # Send each one back to the page it belonged to. The comments
+                 # feed has no page of its own, so it goes to the blog, and it has
+                 # to sit above the general rule because the first match wins.
+                 '', '# Old WordPress feed addresses',
+                 '/comments/feed  /blog/  301', '/comments/feed/  /blog/  301',
+                 '/:page/feed  /:page/  301', '/:page/feed/  /:page/  301',
+                 '', '# Old image addresses, so image search results keep working']
     for old, new in sorted(MANIFEST['old_paths'].items()):
         redirects.append('%s  /%s  301' % (old, new))
     write(os.path.join(out, '_redirects'), '\n'.join(redirects) + '\n')

@@ -22,6 +22,30 @@
 /post-sitemap.xml  /sitemap.xml  301
 /category-sitemap.xml  /sitemap.xml  301
 
+# Old WordPress pages, sent to the page that covers the same ground now
+/commercial-electrical-installations  /electrical-installation/  301
+/commercial-electrical-installations/  /electrical-installation/  301
+/industrial-electrical-installations  /industrial-electrical-contractors/  301
+/industrial-electrical-installations/  /industrial-electrical-contractors/  301
+/ev-chargers  /commercial-ev-charging-installation/  301
+/ev-chargers/  /commercial-ev-charging-installation/  301
+/electrical-testing-amp-inspection  /eicr-fixed-wire-testing/  301
+/electrical-testing-amp-inspection/  /eicr-fixed-wire-testing/  301
+/cctv-amp-security-alarms  /the-importance-of-cctv-systems-as-the-days-get-shorter/  301
+/cctv-amp-security-alarms/  /the-importance-of-cctv-systems-as-the-days-get-shorter/  301
+/what-to-look-for-when-hiring-an-electrician  /how-to-choose-a-commercial-electrical-contractor/  301
+/what-to-look-for-when-hiring-an-electrician/  /how-to-choose-a-commercial-electrical-contractor/  301
+/5-signs-of-a-great-electrician  /how-to-choose-a-commercial-electrical-contractor/  301
+/5-signs-of-a-great-electrician/  /how-to-choose-a-commercial-electrical-contractor/  301
+/gaffers-barbers  /projects/  301
+/gaffers-barbers/  /projects/  301
+
+# Old WordPress feed addresses
+/comments/feed  /blog/  301
+/comments/feed/  /blog/  301
+/:page/feed  /:page/  301
+/:page/feed/  /:page/  301
+
 # Old image addresses, so image search results keep working
 /wp-content/uploads/2024/02/responsive-led-lowers-energy-costs-theme.webp  /assets/img/blog/blog-school-led-700.webp  301
 /wp-content/uploads/2024/07/Econ-Electrical-Team-Jonathan-e1720947206191.jpeg  /assets/img/team/team-jonathan.webp  301
