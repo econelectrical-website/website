@@ -510,16 +510,98 @@
   document.querySelectorAll('[data-cookie-settings]').forEach(function (b) { b.addEventListener('click', showConsent); });
   if (readConsent()) applyConsent(); else showConsent();
 
-  /* Home solar illustration: on phones it can be swiped sideways, starting centred on the house */
+  /* The illustrations: on phones they can be swiped sideways. They open centred on
+     the part that matters, which is the house on the home solar page and wherever
+     the page says for any other (how far across, from 0 to 1). */
   document.querySelectorAll('[data-art-scroll]').forEach(function (box) {
     if (box.scrollWidth <= box.clientWidth + 2) return;
-    box.scrollLeft = box.scrollWidth * 0.457 - box.clientWidth / 2;
+    var centre = parseFloat(box.getAttribute('data-art-scroll')) || 0.457;
+    box.scrollLeft = box.scrollWidth * centre - box.clientWidth / 2;
     var hint = box.parentElement.querySelector('.swipe-hint');
     if (!hint) return;
     window.requestAnimationFrame(function () {
       box.addEventListener('scroll', function () { hint.classList.add('gone'); }, { passive: true, once: true });
     });
   });
+
+  /* Farm solar: the rough roof estimator. The sums are the ones written out in
+     build/farm.py, and the three numbers they depend on arrive in data attributes
+     from there, so nothing about the estimate is decided in this file. Once the
+     visitor has moved something, a one line note of what they looked at is kept
+     in a hidden field of the form lower down, so whoever rings them back knows
+     which shed they had in mind. Nothing is noted for someone who never touched it. */
+  document.querySelectorAll('[data-estimator]').forEach(function (box) {
+    var m2 = parseFloat(box.getAttribute('data-m2'));
+    var perKw = parseFloat(box.getAttribute('data-kwh'));
+    var panelW = parseFloat(box.getAttribute('data-panel'));
+    var len = box.querySelector('[data-in="length"]');
+    var wid = box.querySelector('[data-in="width"]');
+    var price = box.querySelector('[data-in="price"]');
+    if (!m2 || !perKw || !panelW || !len || !wid || !price) return;
+    var field = document.querySelector('[data-estimate-field]');
+    var touched = false;
+    function tidy(n, cap) {
+      if (n <= 0) return 0;
+      var step = Math.min(cap, Math.pow(10, Math.max(String(Math.floor(n)).length - 2, 0)));
+      return Math.round(n / step) * step;
+    }
+    function commas(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+    function picked(name) { return box.querySelector('input[name="' + name + '"]:checked'); }
+    function said(input) { return input ? input.parentNode.textContent.replace(/\s+/g, ' ').trim().toLowerCase() : ''; }
+    function set(key, text) {
+      box.querySelectorAll('[data-est="' + key + '"]').forEach(function (el) { el.textContent = text; });
+    }
+    function fill(input) {
+      input.style.setProperty('--p', ((input.value - input.min) / (input.max - input.min) * 100).toFixed(1) + '%');
+    }
+    function run() {
+      var L = +len.value, W = +wid.value, P = +price.value;
+      var s = picked('est_sides'), sh = picked('est_share');
+      var sides = s ? +s.value : 1, share = sh ? +sh.value : 50;
+      var kw = L * W * (sides === 1 ? 0.5 : 1) / m2;
+      var kwh = kw * perKw;
+      var shown = {
+        kw: commas(Math.round(kw)), panels: commas(Math.round(kw * 1000 / panelW)),
+        kwh: commas(tidy(kwh, 1000)), worth: commas(tidy(kwh * share / 100 * P / 100, 100))
+      };
+      var shed = 'a ' + L + ' m by ' + W + ' m shed with panels on ' + said(s);
+      set('length', L + ' m'); set('length-ft', Math.round(L * 3.28084) + ' ft');
+      set('width', W + ' m'); set('width-ft', Math.round(W * 3.28084) + ' ft');
+      set('price-out', P + 'p'); set('price', P); set('share', said(sh)); set('shed', shed);
+      set('kw', shown.kw); set('panels', shown.panels); set('kwh', shown.kwh); set('worth', shown.worth);
+      [len, wid, price].forEach(fill);
+      if (touched && field) {
+        field.value = shed.charAt(0).toUpperCase() + shed.slice(1) + ': about ' + shown.kw + ' kW, about ' +
+          shown.kwh + ' kWh a year, worth about \u00a3' + shown.worth + ' a year with ' + said(sh) +
+          ' used on the farm at ' + P + 'p a unit';
+      }
+    }
+    box.addEventListener('input', function () { touched = true; run(); });
+    box.addEventListener('change', function () { touched = true; run(); });
+    run();
+  });
+
+  /* Farm solar: on a phone, a slim bar keeps the form one tap away once the top of
+     the page has scrolled off. It steps aside while the estimator, the form itself
+     or the foot of the page is on screen, so it never crowds the sliders or sits on
+     top of what it points at. */
+  var farmBar = document.querySelector('[data-farm-bar]');
+  if (farmBar && 'IntersectionObserver' in window) {
+    var barState = { top: true, est: false, form: false, foot: false };
+    var syncBar = function () {
+      var on = !barState.top && !barState.est && !barState.form && !barState.foot;
+      farmBar.hidden = !on;
+      root.classList.toggle('farm-bar-on', on);
+    };
+    [['top', document.querySelector('.page-hero')], ['est', document.querySelector('.est')],
+     ['form', document.querySelector('.farm-form')], ['foot', document.querySelector('.site-footer')]].forEach(function (pair) {
+      if (!pair[1]) return;
+      new IntersectionObserver(function (entries) {
+        barState[pair[0]] = entries[entries.length - 1].isIntersecting;
+        syncBar();
+      }).observe(pair[1]);
+    });
+  }
 
   /* Reading progress on blog posts */
   var bar = document.querySelector('.progress');
@@ -607,7 +689,8 @@
 
     /* A thank you page reached from one of our own pages means a form was sent.
        Opening the address directly does not count. */
-    var THANKS = { '/thank-you/': 1, '/enquiry-received/': 1, '/free-site-energy-assessment/thank-you/': 1 };
+    var THANKS = { '/thank-you/': 1, '/enquiry-received/': 1, '/free-site-energy-assessment/thank-you/': 1,
+      '/solar-panels-for-farms/thank-you/': 1 };
     if (THANKS[path] && document.referrer && !arrived) ads('lead');
 
     var PAGES = { '/enquire/': 'enquire', '/free-site-energy-assessment/': 'assessment', '/contact-us-wakefield-electricians/': 'contact' };

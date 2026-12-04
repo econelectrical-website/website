@@ -17,8 +17,10 @@ import markdown
 from PIL import Image
 
 from illustration import home_energy_svg
+from farm_art import farm_energy_svg
 import assessment as ASSESS
 import enquiry as ENQ
+import farm as FARM
 from landing_pages import LANDING, LANDING_ORDER, OFFER_LINKS, PROJECT_SERVICE, RESIDENTIAL
 import wakefield as WK
 # The Wakefield pages' Enquire buttons pre tick the service they are about.
@@ -86,6 +88,7 @@ CTA_IMAGE = {'home': 'renewables-hero', 'electrical-installation': 'home-about-s
              'commercial-ev-charging-installation': 'busdepot-2', 'commercial-solar-pv-installation': 'renewables-hero',
              'eicr-fixed-wire-testing': 'compliance-hero', 'commercial-led-lighting': 'home-cta-warehouse',
              'home-solar-battery-installation': 'home-energy-art',
+             FARM.SLUG: 'farm-energy-art',
              'assessment': 'renewables-solar'}
 CTA_IMAGE.update({s: d['cta_img'] for s, d in WK.PAGES.items()})
 TRUST = [
@@ -343,6 +346,11 @@ def enquire_href(ctx, key=None):
     no key the current page decides, which is what the header buttons want."""
     if key is None:
         key = ctx.path.strip('/')
+    if key == FARM.SLUG:
+        # The farm solar page is where an advert lands and it carries its own short
+        # form, so its buttons stay on the page rather than sending someone who has
+        # just arrived off to a longer form somewhere else.
+        return '#' + FARM.FORM_ID
     about = ENQ.PAGE_INTEREST.get(key)
     return ctx.u(ENQ.PATH) + ('?about=' + about if about else '')
 
@@ -515,6 +523,7 @@ def area_line(ctx):
 def footer(ctx):
     svc = ''.join('<li><a href="%s">%s</a></li>' % (ctx.u('/%s/' % k), e(SERVICES[k]['name'])) for k in SERVICE_ORDER)
     svc += ''.join('<li class="sub"><a href="%s">%s</a></li>' % (ctx.u('/%s/' % k), e(LANDING[k]['name'])) for k in LANDING_ORDER)
+    svc += '<li class="sub"><a href="%s">%s</a></li>' % (ctx.u(FARM.PATH), e(FARM.HERO['name']))
     svc += '<li class="sub"><a href="%s">%s</a></li>' % (ctx.u('/%s/' % RESIDENTIAL['slug']), e(RESIDENTIAL['name']))
     svc += '<li class="sub"><a href="%s">%s</a></li>' % (ctx.u(ASSESS.PATH), 'Free Site Energy Assessment')
     return f'''
@@ -675,7 +684,8 @@ def breadcrumb_ld(ctx):
     return {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': items}
 
 
-def cta_band(ctx, key, kicker, heading, text, button='Get in Touch'):
+def cta_band(ctx, key, kicker, heading, text, button='Get in Touch', href=None):
+    href = href or (ctx.u(CONTACT) if key == 'assessment' else enquire_href(ctx, key))
     return f'''
 <section class="section tight">
   <div class="container">
@@ -685,7 +695,7 @@ def cta_band(ctx, key, kicker, heading, text, button='Get in Touch'):
         {eyebrow(kicker)}
         <h2>{e(heading)}</h2>
         <p>{e(text)}</p>
-        <div class="btn-row">{btn(ctx.u(CONTACT) if key == 'assessment' else enquire_href(ctx, key), button)}<a class="btn btn-glass plain" href="tel:{SITE['phone_href']}">{icon('phone')}&nbsp;{SITE['phone']}</a></div>
+        <div class="btn-row">{btn(href, button)}<a class="btn btn-glass plain" href="tel:{SITE['phone_href']}">{icon('phone')}&nbsp;{SITE['phone']}</a></div>
       </div>
     </div>
   </div>
@@ -1177,6 +1187,14 @@ def landing_proof(ctx, d):
 </section>"""
 
 
+def cross_links(ctx, d):
+    """The short pointers under a landing page's introduction to a neighbouring page:
+    a question, then the link that answers it."""
+    links = ([d['cross_link']] if d.get('cross_link') else []) + list(d.get('cross_links', []))
+    return ''.join('<p class="cross-link">%s <a href="%s">%s %s</a></p>' % (e(q), ctx.u(u), e(t), arrow())
+                   for q, u, t in links)
+
+
 def posts_in(cat, n=3):
     return [p for p in POSTS if p['cat'] == cat][:n]
 
@@ -1213,7 +1231,7 @@ def page_landing(ctx, slug):
       <h2>{e(d['intro_h2'])}</h2>
       <div class="copy">{''.join('<p>%s</p>' % e(p) for p in d['intro'])}</div>
       {logo_row(ctx, ('logo-niceic', 'logo-mcs', 'logo-safecontractor'))}
-      {('<p class="cross-link">%s <a href="%s">%s %s</a></p>' % (e(d['cross_link'][0]), ctx.u(d['cross_link'][1]), e(d['cross_link'][2]), arrow())) if d.get('cross_link') else ''}
+      {cross_links(ctx, d)}
     </div>
     <div class="feature-grid" data-stagger>{points}
     </div>
@@ -1961,6 +1979,251 @@ def page_assessment(ctx):
     return meta, body
 
 
+def farm_estimator(ctx):
+    """The rough roof estimator on the farm solar page.
+
+    Everything it shows when the page opens is worked out here, from the same
+    constants the page script is handed, so a visitor without script still sees a
+    true worked example and nobody ever sees a blank or a zero. The sums and where
+    their numbers come from are in farm.py.
+    """
+    E = FARM.ESTIMATE
+    d = FARM.estimate(E['length'], E['width'], E['sides_default'], E['share_default'], E['price'])
+    side_text = dict(E['sides'])[E['sides_default']].lower()
+    share_text = dict(E['shares'])[E['share_default']].lower()
+
+    def slider(key, label, out):
+        lo, hi, val = E[key + '_min'], E[key + '_max'], E[key]
+        return ('<div class="est-row"><label for="est-%s">%s</label><output for="est-%s">%s</output>'
+                '<input id="est-%s" type="range" min="%d" max="%d" step="1" value="%d" data-in="%s" '
+                'style="--p:%.1f%%"></div>'
+                % (key, e(label), key, out, key, lo, hi, val, key, (val - lo) / (hi - lo) * 100))
+
+    def metres(key):
+        return '<b data-est="%s">%d m</b><small data-est="%s-ft">%d ft</small>' % (
+            key, E[key], key, FARM.near(E[key] * 3.28084))
+
+    def picks(name, legend, options, default):
+        items = ''.join(
+            '<label class="pick"><input type="radio" name="%s" value="%s"%s><span>%s%s</span></label>'
+            % (name, v, ' checked' if v == default else '', icon('check', 'i tick'), e(t)) for v, t in options)
+        return ('<fieldset class="field full choice"><legend>%s</legend><div class="picks">%s</div></fieldset>'
+                % (e(legend), items))
+
+    return f"""
+    <div class="est" data-estimator data-m2="{E['m2_per_kw']}" data-kwh="{E['kwh_per_kw']}" data-panel="{E['panel_w']}" data-reveal>
+      <div class="est-controls">
+        <p class="est-live" aria-hidden="true"><span>About <b><span data-est="kwh">{d['kwh']:,}</span> kWh</b> a year,</span> <span>worth about <b>£<span data-est="worth">{d['worth']:,}</span></b></span></p>
+        {slider('length', 'Length of the shed', metres('length'))}
+        {slider('width', 'Width of the shed', metres('width'))}
+        {picks('est_sides', 'Panels on', E['sides'], E['sides_default'])}
+        {slider('price', 'What you pay for electricity', '<b data-est="price-out">%dp</b><small>a unit</small>' % E['price'])}
+        {picks('est_share', 'How much of it you would use on the farm', E['shares'], E['share_default'])}
+      </div>
+      <div class="est-result">
+        <p class="est-eg"><span class="js-off">For example: </span><span data-est="shed">a {E['length']} m by {E['width']} m shed with panels on {side_text}</span></p>
+        <dl class="est-figs" aria-live="polite">
+          <div><dt>Room for about</dt><dd><strong><span data-est="kw">{d['kw']:,}</span> kW</strong><span>of panels, around <span data-est="panels">{d['panels']:,}</span> of them</span></dd></div>
+          <div><dt>Making about</dt><dd><strong><span data-est="kwh">{d['kwh']:,}</span> kWh</strong><span>of electricity a year</span></dd></div>
+          <div class="est-money"><dt>Worth about</dt><dd><strong>£<span data-est="worth">{d['worth']:,}</span></strong><span>a year in electricity you no longer buy</span></dd></div>
+        </dl>
+        <p class="est-basis">That is if <span data-est="share">{share_text}</span> of it is used on the farm at <span data-est="price">{E['price']}</span>p a unit. Anything you export earns on top.</p>
+        {btn('#' + FARM.FORM_ID, 'Get the Real Figure for My Roofs')}
+        <p class="est-note">A rough guide, not a design. It allows about {E['m2_per_kw']} square metres of roof for each kW of panels and {E['kwh_per_kw']} kWh a year from each kW, the typical figure for Yorkshire. Your free design replaces it with real numbers from your own roofs and bills.</p>
+      </div>
+    </div>"""
+
+
+def page_farm(ctx):
+    """The farm solar page, where the Farm Solar advert lands.
+
+    Top to bottom it follows the order a farmer's questions come in: is this what
+    I searched for, what would my own roof make, why does it pay on a farm like
+    mine, have you done one, what exactly do I get for nothing, and how do I start.
+    The form is short and every button on the page leads to it.
+    """
+    F = FARM
+    form_href = '#' + F.FORM_ID
+    if ctx.mode == 'site':
+        form_open = ('<form class="form farm-form" name="%s" method="POST" action="%s" '
+                     'data-netlify="true" netlify-honeypot="bot-field" data-remember-name>\n'
+                     '<input type="hidden" name="form-name" value="%s">\n'
+                     '<input type="hidden" name="subject" data-remove-prefix '
+                     'value="Farm solar design request from econelectrical.co.uk">\n'
+                     '<p class="hp"><label>Leave this empty '
+                     '<input name="bot-field" tabindex="-1" autocomplete="off"></label></p>'
+                     ) % (F.NAME, F.THANKS, F.NAME)
+    else:
+        # The preview says where a message would go without printing anyone's address.
+        form_open = ('<form class="form farm-form" name="%s" method="POST" '
+                     'data-preview data-email="your inbox">' % F.NAME)
+    fields = ''.join(assess_field(ctx, f, 'fs-') for f in F.FIELDS)
+
+    why = ''.join(f"""
+      <div class="pillar"><span class="ico-box">{icon(ic)}</span><h3>{e(h)}</h3><p>{e(t)}</p></div>""" for ic, h, t in F.WHY)
+    farms = ''.join(f"""
+      <div class="feature"><span class="ico-box">{icon(ic)}</span><h3>{e(h)}</h3><p>{e(t)}</p></div>""" for ic, h, t in F.FARMS)
+    offer = ''.join(
+        '<article class="rep-card" data-reveal><span class="ico-box">%s</span>'
+        '<h3>%s</h3><p>%s</p></article>' % (icon(ic), e(h), e(p)) for ic, h, p in F.OFFER)
+    assures = ''.join(
+        '<li>%s<div><b>%s</b><span>%s</span></div></li>' % (icon(ic), e(h), e(p)) for ic, h, p in F.ASSURANCES)
+    steps = ''.join(
+        '<li><span class="n">%d</span><div><h3>%s</h3><p>%s</p></div></li>' % (i, e(h), e(p))
+        for i, (h, p) in enumerate(F.PROCESS, 1))
+    nxt = ''.join('<li><span class="when">%s</span><p>%s</p></li>' % (e(w), e(p))
+                  for w, p in F.thanks_steps(first_step('request'), AUTO_REPLY, SITE['email'])[:2] + [
+                      ('Then', 'We look at your roofs and bills, come out to the farm, and send your design and proposal.')])
+    proof = F.PROOF
+    call = '<a class="btn btn-glass plain" href="tel:%s">%s&nbsp;%s</a>' % (SITE['phone_href'], icon('phone'), SITE['phone'])
+
+    body = f"""
+<section class="page-hero plain res-hero farm-hero">
+  <div class="container page-hero-inner">
+    {crumbs(ctx, [('Home', '/'), ('Renewables', '/renewables/'), (F.HERO['name'], None)])}
+    <p class="kicker fade-up" style="--d:.05s"><span class="pulse"></span>{e(F.HERO['kicker'])}</p>
+    <h1 class="words">{words(F.HERO['h1'])[0]}</h1>
+    <p class="lead fade-up" style="--d:.45s">{e(F.HERO['lede'])}</p>
+    <div class="btn-row fade-up" style="--d:.6s">{btn(form_href, F.HERO['cta'])}{call}</div>
+    <div class="hero-chips fade-up" style="--d:.75s"><span class="chip">{icon('badge-check')}MCS Certified</span><span class="chip">{icon('shield-check')}NICEIC Approved</span><span class="chip">{icon('circle-check')}Free Design and Proposal</span>{ext(SITE['google_profile'], icon('sparkles') + 'Rated 4.9 on Google', 'chip')}</div>
+  </div>
+</section>
+<section class="res-showcase">
+  <div class="container">
+    <figure class="res-art fade-up" style="--d:.5s"><div class="art-scroll" data-art-scroll="0.37">{farm_energy_svg()}</div><p class="swipe-hint" aria-hidden="true">{icon('arrow-left')}Swipe to explore{icon('arrow-right')}</p></figure>
+    <p class="farm-cap">{icon('zap')}<span>{e(F.HERO['caption'])}</span></p>
+  </div>
+</section>
+
+<section class="section est-section" id="estimate" style="overflow:hidden;overflow:clip">
+  <div class="glow" style="right:-25%;top:-10%"></div>
+  <div class="container">
+    <div class="section-head center" data-reveal>
+      {eyebrow('Ten Second Estimate')}
+      <h2>What Could Your Roof Generate?</h2>
+      <p>Pick the size of one shed and see roughly what a roof like it could make in a year. No details needed.</p>
+    </div>{farm_estimator(ctx)}
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head center" data-reveal>{eyebrow('Why It Pays')}<h2>Why Solar Earns Its Keep on a Farm</h2></div>
+    <div class="pillar-grid" data-stagger>{why}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head row" data-reveal>
+      <div>{eyebrow('Built Around Your Farm')}<h2>Where the Power Goes on Your Farm</h2><p>No two farms use power the same way, so no two systems should be the same. This is what we look at first.</p></div>
+      <a class="link-arrow" href="{form_href}">{e(F.HERO['cta'])} <span class="circle">{arrow()}</span></a>
+    </div>
+    <div class="farm-types" data-stagger>{farms}
+    </div>
+  </div>
+</section>
+
+<section class="section-alt" aria-label="{e(proof['h2'])}">
+  <div class="container">
+    <article class="offer farm-proof">
+      <div class="offer-media" data-reveal>
+        {img(ctx, proof['img'], proof['alt'], '(max-width: 960px) 90vw, 50vw')}
+        <span class="media-tag">{icon('badge-check')}{e(proof['tag'])}</span>
+      </div>
+      <div class="offer-copy" data-reveal>
+        {eyebrow('Proof')}
+        <h2>{e(proof['h2'])}</h2>
+        <div class="copy">{''.join('<p>%s</p>' % e(p) for p in proof['p'])}</div>
+        {stat_block(proof['stats'])}
+        <a class="link-arrow" href="{ctx.u('/%s/' % proof['project'])}">See the Full Project <span class="circle">{arrow()}</span></a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head" data-reveal>{eyebrow('What You Get')}<h2>Your Free Farm Solar Design and Proposal</h2><p>Before you spend a penny you get a proper design for your own buildings, with the numbers that matter.</p></div>
+    <div class="rep-grid" data-stagger>{offer}</div>
+    <ul class="assure" data-reveal>{assures}</ul>
+    {logo_row(ctx, ('logo-niceic', 'logo-mcs', 'logo-safecontractor'), 'mini-logos farm-logos')}
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head row" data-reveal>
+      <div>{eyebrow('How It Works')}<h2>From First Call to First Power</h2></div>
+      <a class="link-arrow" href="{form_href}">Start With the Form <span class="circle">{arrow()}</span></a>
+    </div>
+    <ol class="assess-steps" data-stagger>{steps}</ol>
+  </div>
+</section>
+
+<section class="section" id="{F.FORM_ID}">
+  <div class="container enq-grid">
+    <div class="form-card" data-reveal>
+      <div style="display:grid;gap:14px">
+        {eyebrow('Free Farm Solar Design')}
+        <h2 style="font-size:clamp(1.9rem,1.4rem + 1.6vw,2.8rem)">Tell Us About Your Farm</h2>
+        <p class="assess-lead">Two minutes. A member of our team will ring you within one working day.</p>
+        <div class="chips farm-ticks"><span class="chip">{icon('circle-check')}Free Design and Proposal</span><span class="chip">{icon('circle-check')}Fixed Cost, Clear Payback</span><span class="chip">{icon('circle-check')}No Obligation</span></div>
+      </div>
+      {form_open}
+        {fields}
+        <input type="hidden" name="{F.ESTIMATE_FIELD['name']}" value="" data-estimate-field>
+        <div class="form-foot">
+          <span class="form-note">{icon('shield-check')}<span>We only use your details to reply to your request. <a href="{ctx.u('/privacy-notice/')}">Privacy notice</a></span></span>
+          <button class="btn btn-primary" type="submit">Send My Request<span class="btn-ico">{arrow()}</span></button>
+        </div>
+        <p class="form-status" role="status" hidden></p>
+      </form>
+    </div>
+    <aside class="enq-aside">
+      <div class="info-card enq-next" data-reveal>
+        {eyebrow('What Happens Next')}
+        <ol class="enq-steps">{nxt}</ol>
+      </div>
+      <div class="info-card enq-talk" data-reveal>
+        <h2 class="h-sm">Rather talk it through?</h2>
+        <div class="info-row"><span class="ico-box">{icon('phone')}</span><div><small>Call us</small><a href="tel:{SITE['phone_href']}">{SITE['phone']}</a></div></div>
+        <div class="info-row"><span class="ico-box">{icon('messages-square')}</span><div><small>WhatsApp</small>{ext(SITE['whatsapp_href'], SITE['whatsapp'])}</div></div>
+        <div class="info-row"><span class="ico-box">{icon('clock')}</span><div><small>Opening hours</small><span>{e(SITE['hours_text'])}</span></div></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+{faq_block(ctx, F.FAQS, heading='The Questions Farmers Ask Us First')}
+{cta_band(ctx, F.SLUG, F.CTA['kicker'], F.CTA['h'], F.CTA['p'], F.HERO['cta'], href=form_href)}
+<div class="farm-bar" data-farm-bar hidden>
+  <a class="btn btn-primary btn-sm" href="{form_href}">Free Farm Solar Design<span class="btn-ico">{arrow()}</span></a>
+  <a class="farm-bar-call" href="tel:{SITE['phone_href']}" aria-label="Call Econ Electrical on {SITE['phone']}">{icon('phone')}</a>
+</div>"""
+    url = SITE['domain'] + F.PATH
+    svc_ld = {'@context': 'https://schema.org', '@type': 'Service', 'name': F.HERO['h1'],
+              'serviceType': 'Solar PV and battery storage installation for farms and agricultural buildings',
+              'description': F.HERO['description'], 'url': url, 'areaServed': ['Yorkshire'],
+              'provider': business_ref(),
+              'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'GBP',
+                         'description': 'Free farm solar design and proposal, with no obligation'}}
+    meta = {'title': F.HERO['title'], 'description': F.HERO['description'], 'path': F.PATH,
+            'image': abs_img('farm-energy-og'), 'jsonld': [svc_ld, faq_jsonld(F.FAQS)]}
+    return meta, body
+
+
+def page_farm_thanks(ctx):
+    """What a farmer sees the moment the short form is sent. Reaching this page from
+    the farm page is also what tells Google Ads the advert produced an enquiry."""
+    steps = FARM.thanks_steps(first_step('request'), AUTO_REPLY, SITE['email'])
+    return page_thanks(ctx, FARM.THANKS, 'Request Received', 'Thanks, We Have Got It',
+                       'Your request is with us. Here is exactly what happens from here.', steps,
+                       'Farm Solar Design Requested | Econ Electrical',
+                       'Your free farm solar design request has been received.')
+
+
 def page_contact(ctx):
     if ctx.mode == 'site':
         form_open = ('<form class="form" name="contact" method="POST" action="/thank-you/" data-netlify="true" '
@@ -2468,6 +2731,7 @@ def all_pages():
     pages += [('/thank-you/', page_contact_thanks)]
     pages += [(ASSESS.PATH, page_assessment), (ASSESS.THANKS, page_assessment_thanks)]
     pages += [(ENQ.PATH, page_enquiry), (ENQ.THANKS, page_enquiry_thanks)]
+    pages += [(FARM.PATH, page_farm), (FARM.THANKS, page_farm_thanks)]
     return pages
 
 
@@ -2564,6 +2828,20 @@ FORM_ROUTING = {
                                   'extra': ('If you did not attach a year of electricity bills, reply to this '
                                             'email with whatever you have. It is the one thing that speeds '
                                             'the report up.')}},
+    'farm-solar': {'to': ['jonathan@econelectrical.co.uk'], 'cc': [],
+                   'title': 'Farm Solar Design Request',
+                   'subject': 'Farm solar',
+                   'reply': {'from': REPLY_FROM, 'reply_to': REPLY_TO,
+                             'subject': 'Your free farm solar design request',
+                             'kicker': 'Request received',
+                             'preheader': 'A member of our team will ring you within one working day.',
+                             'intro': ('Your request for a free farm solar design has come through '
+                                       'safely and is with us now.'),
+                             'promise': 'A member of our team will ring you within one working day.',
+                             'summary_heading': 'Your farm',
+                             'echo': [['farm_type', 'Type of farm'], ['spend', 'Yearly electricity bill']],
+                             'extra': ('Got a recent electricity bill to hand? Reply to this email with a '
+                                       'photo of it. It is the one thing that speeds your design up.')}},
     'contact': {'to': ['jonathan@econelectrical.co.uk'], 'cc': [],
                 'title': 'Website Enquiry',
                 'subject': 'Website enquiry',
@@ -2591,6 +2869,8 @@ REVIEW_PAGE_NAMES = {
     '/enquiry-received/': 'Enquiry sent (thank you page)',
     '/thank-you/': 'Message sent (thank you page)',
     '/free-site-energy-assessment/thank-you/': 'Assessment requested (thank you page)',
+    FARM.PATH: 'Farm solar page',
+    FARM.THANKS: 'Farm solar design requested (thank you page)',
 }
 REVIEW = {'to': ['jonathan@econelectrical.co.uk'],
           'from': 'Econ Electrical Website <website@econelectrical.co.uk>',
@@ -2634,6 +2914,7 @@ def write_function():
     forms['site-assessment']['fields'] = [[h, email_fields(fs)] for h, _note, fs in ASSESS.FIELDS]
     forms['contact']['fields'] = CONTACT_FIELDS
     forms['enquiry']['fields'] = [[h, email_fields(fs)] for h, fs in ENQ.FIELDS]
+    forms[FARM.NAME]['fields'] = [['The farm', email_fields(FARM.FIELDS + [FARM.ESTIMATE_FIELD])]]
 
     # Every field the function claims to know about has to exist on the page it
     # came from, or the email would quietly drop an answer somebody typed.
@@ -2644,6 +2925,7 @@ def write_function():
             raise SystemExit('%s has no fields named: %s' % (page, ', '.join(missing)))
     check(CONTACT, CONTACT_FIELDS)
     check(ENQ.PATH, forms['enquiry']['fields'])
+    check(FARM.PATH, forms[FARM.NAME]['fields'])
     for name, cfg in forms.items():
         for field, _label in cfg['reply']['echo']:
             if not any(f['name'] == field for _h, fs in cfg['fields'] for f in fs):
@@ -2658,7 +2940,8 @@ def write_function():
     # The visit counter and the Friday review share the review code, which is
     # written into both rather than imported, so each function stands alone.
     review = dict(REVIEW, site=site, titles=dict(PAGE_TITLES, **REVIEW_PAGE_NAMES),
-                  form_pages={ENQ.NAME: ENQ.PATH, 'contact': CONTACT, ASSESS.NAME: ASSESS.PATH})
+                  form_pages={ENQ.NAME: ENQ.PATH, 'contact': CONTACT, ASSESS.NAME: ASSESS.PATH,
+                              FARM.NAME: FARM.PATH})
     lib = open(os.path.join(HERE, 'function', 'review-lib.mjs')).read()
     lib = lib.replace('__REVIEW__', json.dumps(review, indent=2, ensure_ascii=False))
     pages = sorted(PAGE_TITLES)
@@ -2689,6 +2972,8 @@ def write_site_extras(out, paths):
                  '/eicr  /eicr-fixed-wire-testing/?via=eicr  301',
                  '/led  /commercial-led-lighting/?via=led  301',
                  '/industrial  /industrial-electrical-contractors/?via=industrial  301',
+                 '/farm  %s?via=farm  301' % FARM.PATH,
+                 '/farms  %s?via=farm  301' % FARM.PATH,
                  # The full list used to be its own page before it was folded into
                  # /projects/. Nothing should still point here, but the address was
                  # live in the preview and costs one line to keep working.

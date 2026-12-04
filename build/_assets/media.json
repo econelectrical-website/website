@@ -845,6 +845,31 @@
     }
    ]
   },
+  "farm-energy-art": {
+   "src_old": "farm_art.py",
+   "variants": [
+    {
+     "h": 526,
+     "path": "assets/img/farm/farm-energy-art-960.webp",
+     "w": 960
+    },
+    {
+     "h": 1052,
+     "path": "assets/img/farm/farm-energy-art-1920.webp",
+     "w": 1920
+    }
+   ]
+  },
+  "farm-energy-og": {
+   "src_old": "farm_art.py",
+   "variants": [
+    {
+     "h": 630,
+     "path": "assets/img/farm/farm-energy-og.jpg",
+     "w": 1200
+    }
+   ]
+  },
   "highbaynotts-1": {
    "src_old": "DJI_20241024145423_0099_D.JPG",
    "variants": [

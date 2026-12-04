@@ -16,7 +16,7 @@
  */
 import { getStore } from '@netlify/blobs';
 
-const PAGES = new Set(["/", "/about-us/", "/blog/", "/bus-depot-ev-charging-scotland/", "/commercial-battery-storage-solar-pv/", "/commercial-eicr-testing-wakefield/", "/commercial-electricians-wakefield/", "/commercial-ev-charger-installation-wakefield/", "/commercial-ev-charging-installation/", "/commercial-led-lighting-wakefield/", "/commercial-led-lighting/", "/commercial-solar-panels-wakefield/", "/commercial-solar-pv-bradford/", "/commercial-solar-pv-installation/", "/compliance/", "/contact-us-wakefield-electricians/", "/cummins-turbo-technologies/", "/dc-ev-charging-installation-reading/", "/eicr-fixed-wire-testing/", "/eicr-wakefield-ensuring-electrical-safety-for-your-business-with-econ-electrical-ltd/", "/electrical-contractors-for-schools-councils-and-public-buildings/", "/electrical-installation/", "/electrical-maintenance-wakefield/", "/electrical-subcontracting-what-we-take-on-for-main-contractors/", "/emergency-lighting-testing-what-every-business-needs-to-know/", "/enquire/", "/enquiry-received/", "/ev-installation/", "/factory-and-warehouse-electrical-fit-outs-yorkshire/", "/factory-led-lighting-nottingham/", "/free-site-energy-assessment/", "/free-site-energy-assessment/thank-you/", "/high-bay-led-lighting-upgrades-factories-warehouses/", "/home-solar-battery-installation/", "/home-solar-battery-wakefield/", "/how-often-does-a-commercial-building-need-an-eicr/", "/how-to-choose-a-commercial-electrical-contractor/", "/industrial-electrical-contractors-wakefield/", "/industrial-electrical-contractors/", "/led-lighting-wakefield/", "/led-lighting/", "/logistics-depot-ev-charging/", "/machine-installations-and-moves-keeping-production-running/", "/pat-testing-for-businesses-how-often-and-what-the-law-requires/", "/planned-preventative-maintenance-commercial-electrical-systems/", "/powering-productivity-when-is-it-time-for-a-3-phase-upgrade-in-yorkshire/", "/privacy-notice/", "/projects/", "/renewables/", "/saint-flooring-group/", "/school-led-grants/", "/solar-panels-for-businesses-why-2026-is-the-year-for-commercial-solar-in-yorkshire/", "/surge-protection-is-your-yorkshire-business-one-lightning-strike-away-from-disaster/", "/swan-civil-engineering/", "/thank-you/", "/the-importance-of-cctv-systems-as-the-days-get-shorter/", "/thermal-imaging-how-commercial-electricians-in-yorkshire-prevent-costly-downtime/", "/why-ev-charging-solutions-are-essential-for-wakefield-businesses/", "/workplace-and-fleet-ev-charging-installation/"]);
+const PAGES = new Set(["/", "/about-us/", "/blog/", "/bus-depot-ev-charging-scotland/", "/commercial-battery-storage-solar-pv/", "/commercial-eicr-testing-wakefield/", "/commercial-electricians-wakefield/", "/commercial-ev-charger-installation-wakefield/", "/commercial-ev-charging-installation/", "/commercial-led-lighting-wakefield/", "/commercial-led-lighting/", "/commercial-solar-panels-wakefield/", "/commercial-solar-pv-bradford/", "/commercial-solar-pv-installation/", "/compliance/", "/contact-us-wakefield-electricians/", "/cummins-turbo-technologies/", "/dc-ev-charging-installation-reading/", "/eicr-fixed-wire-testing/", "/eicr-wakefield-ensuring-electrical-safety-for-your-business-with-econ-electrical-ltd/", "/electrical-contractors-for-schools-councils-and-public-buildings/", "/electrical-installation/", "/electrical-maintenance-wakefield/", "/electrical-subcontracting-what-we-take-on-for-main-contractors/", "/emergency-lighting-testing-what-every-business-needs-to-know/", "/enquire/", "/enquiry-received/", "/ev-installation/", "/factory-and-warehouse-electrical-fit-outs-yorkshire/", "/factory-led-lighting-nottingham/", "/free-site-energy-assessment/", "/free-site-energy-assessment/thank-you/", "/high-bay-led-lighting-upgrades-factories-warehouses/", "/home-solar-battery-installation/", "/home-solar-battery-wakefield/", "/how-often-does-a-commercial-building-need-an-eicr/", "/how-to-choose-a-commercial-electrical-contractor/", "/industrial-electrical-contractors-wakefield/", "/industrial-electrical-contractors/", "/led-lighting-wakefield/", "/led-lighting/", "/logistics-depot-ev-charging/", "/machine-installations-and-moves-keeping-production-running/", "/pat-testing-for-businesses-how-often-and-what-the-law-requires/", "/planned-preventative-maintenance-commercial-electrical-systems/", "/powering-productivity-when-is-it-time-for-a-3-phase-upgrade-in-yorkshire/", "/privacy-notice/", "/projects/", "/renewables/", "/saint-flooring-group/", "/school-led-grants/", "/solar-panels-for-businesses-why-2026-is-the-year-for-commercial-solar-in-yorkshire/", "/solar-panels-for-farms/", "/solar-panels-for-farms/thank-you/", "/surge-protection-is-your-yorkshire-business-one-lightning-strike-away-from-disaster/", "/swan-civil-engineering/", "/thank-you/", "/the-importance-of-cctv-systems-as-the-days-get-shorter/", "/thermal-imaging-how-commercial-electricians-in-yorkshire-prevent-costly-downtime/", "/why-ev-charging-solutions-are-essential-for-wakefield-businesses/", "/workplace-and-fleet-ev-charging-installation/"]);
 
 /* ---------------------------------------------------------------------------
  * The Friday website review, shared by weekly-review.mjs (which sends it on the
@@ -111,12 +111,15 @@ const REVIEW = {
     "/free-site-energy-assessment/": "Free Site Energy Assessment for Businesses",
     "/free-site-energy-assessment/thank-you/": "Assessment requested (thank you page)",
     "/enquire/": "Project enquiry form",
-    "/enquiry-received/": "Enquiry sent (thank you page)"
+    "/enquiry-received/": "Enquiry sent (thank you page)",
+    "/solar-panels-for-farms/": "Farm solar page",
+    "/solar-panels-for-farms/thank-you/": "Farm solar design requested (thank you page)"
   },
   "form_pages": {
     "enquiry": "/enquire/",
     "contact": "/contact-us-wakefield-electricians/",
-    "site-assessment": "/free-site-energy-assessment/"
+    "site-assessment": "/free-site-energy-assessment/",
+    "farm-solar": "/solar-panels-for-farms/"
   }
 };
 
@@ -131,7 +134,8 @@ const CLICK_NAMES = [
   ['enquire', 'Enquiry buttons'], ['assessment', 'Free site assessment'], ['contact', 'Contact page'],
   ['verify', 'Accreditation checks'], ['outbound', 'Links to other sites'],
 ];
-const FORM_NAMES = { enquiry: 'Project enquiry', 'site-assessment': 'Site assessment', contact: 'Contact form' };
+const FORM_NAMES = { enquiry: 'Project enquiry', 'site-assessment': 'Site assessment', 'farm-solar': 'Farm solar request',
+  contact: 'Contact form' };
 const DAY_MS = 86400000;
 
 function londonDate(d = new Date()) {
@@ -566,7 +570,7 @@ async function sendReview(store, { end, test = false, why = 'schedule' }) {
 }
 /* ---------------------------------------------------------------------------- */
 
-const FORMS = new Set(['enquiry', 'contact', 'site-assessment']);
+const FORMS = new Set(['enquiry', 'contact', 'site-assessment', 'farm-solar']);
 const CLICKS = new Set(['call', 'whatsapp', 'email', 'enquire', 'assessment', 'contact', 'verify', 'outbound']);
 const LIVE = new Set(['econelectrical.co.uk', 'www.econelectrical.co.uk']);
 const HOSTS = new Set([...LIVE, 'econ-electrical.netlify.app']);

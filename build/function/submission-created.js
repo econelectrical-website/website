@@ -7,8 +7,8 @@
  * reachable from the web and takes no arguments of its own: Netlify calls it
  * with the submission, this builds the emails out of it and hands them to Resend.
  *
- * It covers every form on the site (the project enquiry, the contact form and
- * the site energy assessment) and sends two emails for each:
+ * It covers every form on the site (the project enquiry, the contact form, the
+ * site energy assessment and the farm solar request) and sends two emails for each:
  *
  *   1. To Jonathan: the enquiry laid out to be read in ten seconds, with the
  *      customer in Reply-To so hitting reply goes straight to them.
@@ -137,6 +137,11 @@ function flags(form, data) {
     out.push(['Bills', bills ? 'Attached' : 'Not attached, we will have to ask']);
     out.push(['Half hourly data', data.loa ? 'Authorised, send the LOA' : 'Not authorised, bills only']);
     if (data.decision) out.push(['Sign off', data.decision]);
+  }
+  if (form === 'farm-solar') {
+    if (data.farm_type) out.push(['Type of farm', esc(data.farm_type)]);
+    if (data.spend) out.push(['Yearly electricity bill', esc(data.spend)]);
+    if (data.estimate) out.push(['Rough estimate they looked at', esc(data.estimate)]);
   }
   if (form === 'enquiry') {
     if (data.stage) out.push(['Project', esc(data.stage)]);
@@ -480,7 +485,8 @@ async function remember(event, form, data, meta) {
     };
     const short = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 80);
     const about = form === 'enquiry' ? pick('interests')
-      : form === 'site-assessment' ? ['Free site energy assessment', ...pick('sector')] : ['General message'];
+      : form === 'site-assessment' ? ['Free site energy assessment', ...pick('sector')]
+      : form === 'farm-solar' ? ['Farm solar', ...pick('farm_type')] : ['General message'];
     const note = {
       form, at: meta.created_at || new Date().toISOString(), ref: reference(meta),
       who: short(data.company || data.business || data.name),

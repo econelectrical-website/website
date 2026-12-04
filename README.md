@@ -25,6 +25,9 @@ can be republished with two clicks. Rolling back is quicker than fixing forward.
       site_content.py     the words. Services, projects, team, older blog posts
       blog_posts.py       the newer blog posts
       landing_pages.py    service landing pages, and which articles each one links to
+      farm.py             the farm solar page: its words, its roof estimator and its form
+      farm_art.py         the farm solar illustration, drawn as SVG (illustration.py is the home one)
+      render_art.py       turns an illustration into its share image and background picture
       encode_video.py     video encoding. Run it when a clip changes, not every build
       add_team.py         team portraits, cropped from the originals
       add_photos.py       project photography
@@ -87,7 +90,8 @@ them.
 with the form questions, page addresses and page titles filled in. Edit the templates,
 never the copies.
 
-- `submission-created.js` runs on every verified form submission. It emails the
+- `submission-created.js` runs on every verified form submission (the project enquiry,
+  the contact form, the site assessment and the farm solar request). It emails the
   submission to Jonathan, sends the customer an instant confirmation through Resend
   (`RESEND_API_KEY` is set in Netlify, never in this repository), and keeps a short
   note of the enquiry for the weekly review.
@@ -114,6 +118,16 @@ tag ID and the two conversion labels live in `SITE` in `site_content.py`.
 
 The cookie choice is stored under `econ:consent:2`. Change the number whenever the cookie
 wording changes what people are agreeing to, so everyone is asked again.
+
+## The farm solar page
+
+`/solar-panels-for-farms/` is where the Farm Solar advert lands, so its headline and
+its promises repeat the advert's wording on purpose. Change one and change the other.
+Its rough roof estimator is three numbers and one sum, all in `farm.py` with their
+sources beside them; the page script only reads them. A new form needs adding in five
+places or it will silently not email, not count or not report: `FORM_ROUTING` and
+`write_function()` in `build.py`, `THANKS` in `site.js` (the Google Ads enquiry count),
+`FORMS` in `visit-counter.mjs` and `FORM_NAMES` in `review-lib.mjs`.
 
 ## Short addresses
 

@@ -105,12 +105,15 @@ const REVIEW = {
     "/free-site-energy-assessment/": "Free Site Energy Assessment for Businesses",
     "/free-site-energy-assessment/thank-you/": "Assessment requested (thank you page)",
     "/enquire/": "Project enquiry form",
-    "/enquiry-received/": "Enquiry sent (thank you page)"
+    "/enquiry-received/": "Enquiry sent (thank you page)",
+    "/solar-panels-for-farms/": "Farm solar page",
+    "/solar-panels-for-farms/thank-you/": "Farm solar design requested (thank you page)"
   },
   "form_pages": {
     "enquiry": "/enquire/",
     "contact": "/contact-us-wakefield-electricians/",
-    "site-assessment": "/free-site-energy-assessment/"
+    "site-assessment": "/free-site-energy-assessment/",
+    "farm-solar": "/solar-panels-for-farms/"
   }
 };
 
@@ -125,7 +128,8 @@ const CLICK_NAMES = [
   ['enquire', 'Enquiry buttons'], ['assessment', 'Free site assessment'], ['contact', 'Contact page'],
   ['verify', 'Accreditation checks'], ['outbound', 'Links to other sites'],
 ];
-const FORM_NAMES = { enquiry: 'Project enquiry', 'site-assessment': 'Site assessment', contact: 'Contact form' };
+const FORM_NAMES = { enquiry: 'Project enquiry', 'site-assessment': 'Site assessment', 'farm-solar': 'Farm solar request',
+  contact: 'Contact form' };
 const DAY_MS = 86400000;
 
 function londonDate(d = new Date()) {

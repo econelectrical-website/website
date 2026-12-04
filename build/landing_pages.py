@@ -330,3 +330,7 @@ RESIDENTIAL = {
 }
 LANDING['commercial-solar-pv-installation']['cross_link'] = (
     'Looking for solar for your home?', '/home-solar-battery-installation/', 'Home Solar and Batteries')
+# The farm solar page has its own address and its own short form (farm.py); this is
+# the pointer to it from the page most farmers would otherwise land on.
+LANDING['commercial-solar-pv-installation']['cross_links'] = [
+    ('Farming? See what your barn roofs could make.', '/solar-panels-for-farms/', 'Solar Panels for Farms')]

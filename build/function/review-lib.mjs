@@ -25,7 +25,8 @@ const CLICK_NAMES = [
   ['enquire', 'Enquiry buttons'], ['assessment', 'Free site assessment'], ['contact', 'Contact page'],
   ['verify', 'Accreditation checks'], ['outbound', 'Links to other sites'],
 ];
-const FORM_NAMES = { enquiry: 'Project enquiry', 'site-assessment': 'Site assessment', contact: 'Contact form' };
+const FORM_NAMES = { enquiry: 'Project enquiry', 'site-assessment': 'Site assessment', 'farm-solar': 'Farm solar request',
+  contact: 'Contact form' };
 const DAY_MS = 86400000;
 
 function londonDate(d = new Date()) {

@@ -19,7 +19,7 @@ import { getStore } from '@netlify/blobs';
 const PAGES = new Set(__PAGES__);
 
 // __REVIEW_LIB__
-const FORMS = new Set(['enquiry', 'contact', 'site-assessment']);
+const FORMS = new Set(['enquiry', 'contact', 'site-assessment', 'farm-solar']);
 const CLICKS = new Set(['call', 'whatsapp', 'email', 'enquire', 'assessment', 'contact', 'verify', 'outbound']);
 const LIVE = new Set(['econelectrical.co.uk', 'www.econelectrical.co.uk']);
 const HOSTS = new Set([...LIVE, 'econ-electrical.netlify.app']);

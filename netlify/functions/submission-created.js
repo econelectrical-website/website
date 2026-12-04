@@ -7,8 +7,8 @@
  * reachable from the web and takes no arguments of its own: Netlify calls it
  * with the submission, this builds the emails out of it and hands them to Resend.
  *
- * It covers every form on the site (the project enquiry, the contact form and
- * the site energy assessment) and sends two emails for each:
+ * It covers every form on the site (the project enquiry, the contact form, the
+ * site energy assessment and the farm solar request) and sends two emails for each:
  *
  *   1. To Jonathan: the enquiry laid out to be read in ten seconds, with the
  *      customer in Reply-To so hitting reply goes straight to them.
@@ -479,6 +479,107 @@ const FORMS = {
       ]
     ]
   },
+  "farm-solar": {
+    "to": [
+      "jonathan@econelectrical.co.uk"
+    ],
+    "cc": [],
+    "title": "Farm Solar Design Request",
+    "subject": "Farm solar",
+    "reply": {
+      "from": "Econ Electrical <info@econelectrical.co.uk>",
+      "reply_to": [
+        "jonathan@econelectrical.co.uk"
+      ],
+      "subject": "Your free farm solar design request",
+      "kicker": "Request received",
+      "preheader": "A member of our team will ring you within one working day.",
+      "intro": "Your request for a free farm solar design has come through safely and is with us now.",
+      "promise": "A member of our team will ring you within one working day.",
+      "summary_heading": "Your farm",
+      "echo": [
+        [
+          "farm_type",
+          "Type of farm"
+        ],
+        [
+          "spend",
+          "Yearly electricity bill"
+        ]
+      ],
+      "extra": "Got a recent electricity bill to hand? Reply to this email with a photo of it. It is the one thing that speeds your design up."
+    },
+    "fields": [
+      [
+        "The farm",
+        [
+          {
+            "name": "name",
+            "label": "Your name",
+            "type": "text"
+          },
+          {
+            "name": "phone",
+            "label": "Phone",
+            "type": "tel"
+          },
+          {
+            "name": "email",
+            "label": "Email",
+            "type": "email"
+          },
+          {
+            "name": "postcode",
+            "label": "Farm postcode",
+            "type": "text"
+          },
+          {
+            "name": "business",
+            "label": "Farm or business name",
+            "type": "text"
+          },
+          {
+            "name": "farm_type",
+            "label": "Type of farm",
+            "type": "select",
+            "options": [
+              "Dairy",
+              "Beef or sheep",
+              "Pigs",
+              "Poultry",
+              "Arable",
+              "Potatoes or vegetables",
+              "Mixed",
+              "Something else"
+            ]
+          },
+          {
+            "name": "spend",
+            "label": "Yearly electricity bill",
+            "type": "select",
+            "options": [
+              "Under £5,000",
+              "£5,000 to £15,000",
+              "£15,000 to £40,000",
+              "£40,000 to £100,000",
+              "Over £100,000",
+              "Not sure"
+            ]
+          },
+          {
+            "name": "notes",
+            "label": "Anything we should know",
+            "type": "textarea"
+          },
+          {
+            "name": "estimate",
+            "label": "Rough estimate they looked at",
+            "type": "text"
+          }
+        ]
+      ]
+    ]
+  },
   "contact": {
     "to": [
       "jonathan@econelectrical.co.uk"
@@ -647,6 +748,11 @@ function flags(form, data) {
     out.push(['Bills', bills ? 'Attached' : 'Not attached, we will have to ask']);
     out.push(['Half hourly data', data.loa ? 'Authorised, send the LOA' : 'Not authorised, bills only']);
     if (data.decision) out.push(['Sign off', data.decision]);
+  }
+  if (form === 'farm-solar') {
+    if (data.farm_type) out.push(['Type of farm', esc(data.farm_type)]);
+    if (data.spend) out.push(['Yearly electricity bill', esc(data.spend)]);
+    if (data.estimate) out.push(['Rough estimate they looked at', esc(data.estimate)]);
   }
   if (form === 'enquiry') {
     if (data.stage) out.push(['Project', esc(data.stage)]);
@@ -990,7 +1096,8 @@ async function remember(event, form, data, meta) {
     };
     const short = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 80);
     const about = form === 'enquiry' ? pick('interests')
-      : form === 'site-assessment' ? ['Free site energy assessment', ...pick('sector')] : ['General message'];
+      : form === 'site-assessment' ? ['Free site energy assessment', ...pick('sector')]
+      : form === 'farm-solar' ? ['Farm solar', ...pick('farm_type')] : ['General message'];
     const note = {
       form, at: meta.created_at || new Date().toISOString(), ref: reference(meta),
       who: short(data.company || data.business || data.name),
